@@ -58,3 +58,20 @@ Each entry: what was decided, why, what it costs, and when to revisit. Interview
 ### D-009: Postgres on host port 5433
 - **Decision:** docker-compose maps 5432 → **5433**.
 - **Why:** Avoids colliding with any locally installed Postgres. Small thing, but it saves a confusing "why is my table missing" moment.
+
+---
+
+## Scope revision (after M0)
+
+### D-010: Retarget milestones toward production-AI operations, not just RAG quality
+- **Decision:** Swap, don't add:
+  - **M1:** synthetic files carry fake PII/PHI, so redaction protects something real.
+  - **M3:** answers become a typed structured output (`answer`, `citations`, `status: answered | not_found | needs_review`), and every query writes a trace row (retrieved chunk ids + scores, model, tokens, latency, cost), with PHI redacted.
+  - **M4:** adds MLflow run tracking.
+  - **M5:** an agentic retrieval loop (PydanticAI tool calling) *replaces* the hybrid/rerank menu, measured against single-shot retrieval on the same golden set.
+  - **M6:** the UI becomes a small React reviewer queue whose rejections feed the golden set.
+  - **M7:** infrastructure as Terraform.
+- **Why:** The roles this project targets (AI engineering on claims and other regulated workflows) ask less about retrieval tricks and more about operating LLM systems safely: evaluation, failure handling, a human review loop, provenance on outputs, auditability, PHI handling, and agent observability. A RAG demo with good recall shows the first part. The trace log, `needs_review` status, and the review queue feeding back into evals show the rest, and that's the part that's hard to fake.
+- **Cost:** More surface area in M3 and M6. M5 loses the cheaper, more predictable hybrid-search upgrade. An agent loop costs more per query and is harder to evaluate. Measuring that tradeoff honestly is the deliverable, even if the agent loses.
+- **Explicitly out of scope:** Graph databases, fine-tuning, FHIR/X12 integration. Nice-to-haves for some roles, gold-plating for this one. At most a README note on how claims data would map to FHIR `Claim` / `ExplanationOfBenefit`.
+- **Revisit when:** M5 evals show the agent loop doesn't beat single-shot on any question category. Then the write-up is "why we didn't ship the agent", and that's still a good story.
