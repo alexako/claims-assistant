@@ -1,0 +1,53 @@
+[project]
+name = "claims-assistant"
+version = "0.1.0"
+description = "RAG assistant that answers questions about (synthetic) insurance claim files, with citations."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "anthropic>=0.40",
+    "pgvector>=0.3",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.4",
+    "sentence-transformers>=3.0",
+]
+
+[project.optional-dependencies]
+# Pick exactly one. gpu = PyPI torch (>=2.9 ships CUDA 13 + sm_120 kernels, fine on the
+# RTX 5070 Ti). cpu = CPU-only wheels for CI, so runners don't pull ~3GB of CUDA libs.
+cpu = ["torch>=2.9"]
+gpu = ["torch>=2.9"]
+
+[dependency-groups]
+dev = ["mypy>=1.11", "pytest>=8.3", "ruff>=0.6"]
+
+[build-system]
+requires = ["uv_build>=0.8.15,<0.9"]
+build-backend = "uv_build"
+
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "gpu" }]]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", extra = "cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: needs a CUDA GPU (skipped in CI)"]
